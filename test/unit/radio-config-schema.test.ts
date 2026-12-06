@@ -12,7 +12,7 @@ function readJson(relativePath: string): unknown {
   return JSON.parse(readFileSync(join(rootDirectory, relativePath), 'utf8'));
 }
 
-describe('placeholder radio config', () => {
+describe('quansheng-uvk5 radio config', () => {
   it('validates every config and its memory map', () => {
     const configFiles = readdirSync(join(rootDirectory, 'configs')).filter((entry) => entry.endsWith('.json'));
 

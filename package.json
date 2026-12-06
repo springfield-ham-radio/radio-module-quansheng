@@ -1,8 +1,8 @@
 {
-  "name": "@springfield/radio-module-template",
+  "name": "@springfield/radio-module-quansheng",
   "version": "0.1.0",
-  "description": "Starter template for a HamBench radio module (JSON driver). Replace the placeholder radio before publishing.",
-  "author": "TODO",
+  "description": "HamBench radio module for Quansheng UV-K5 (read-only beta).",
+  "author": "springfield-ham-radio",
   "license": "MIT",
   "readme": "README.md",
   "files": [
@@ -18,11 +18,12 @@
   "keywords": [
     "ham-radio",
     "radio-module",
-    "template"
+    "quansheng",
+    "uv-k5"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/springfield-ham-radio/radio-module-template.git"
+    "url": "git+https://github.com/springfield-ham-radio/radio-module-quansheng.git"
   },
   "scripts": {
     "build": "node -e \"console.log('json-only radio module; nothing to build')\"",
@@ -34,7 +35,6 @@
     "format": "oxfmt",
     "lint": "oxlint test",
     "lint:fix": "oxlint --fix --fix-suggestions test",
-    "release": "semantic-release",
     "prepare": "husky && yarn build",
     "test": "yarn test:unit",
     "test:unit": "vitest run test/unit",
@@ -42,103 +42,41 @@
   },
   "springfield": {
     "pluginType": "radio-module",
-    "manufacturer": "TODO",
+    "manufacturer": "Quansheng",
     "configPath": "configs",
     "sharedPath": "src/shared",
     "supportedRadios": [
-      "example-radio"
+      "quansheng-uvk5"
     ],
     "capabilities": {
       "dslProtocols": true,
       "memoryRead": true,
-      "memoryWrite": true,
+      "memoryWrite": false,
       "channelProgramming": true,
-      "settingsProgramming": true
+      "settingsProgramming": false
     }
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
-    "@semantic-release/changelog": "7.0.0",
-    "@semantic-release/exec": "7.1.0",
-    "@semantic-release/git": "11.0.1",
-    "@semantic-release/github": "12.0.11",
-    "@semantic-release/npm": "13.2.0",
-    "@springfield/ham-radio-api": "18.5.1",
-    "@springfield/ham-radio-registry": "^2.2.0",
-    "@springfield/ham-radio-utils": "^4.19.1",
+    "@springfield/ham-radio-api": "18.9.1",
+    "@springfield/ham-radio-driver": "^3.10.0",
+    "@springfield/ham-radio-registry": "^2.3.0",
+    "@springfield/ham-radio-utils": "^4.25.0",
     "@types/node": "26.6.11",
     "husky": "9.1.7",
     "loglayer": "^9.4.0",
     "oxfmt": "^0.80.0",
     "oxlint": "1.95.0",
-    "semantic-release": "26.0.1",
     "typescript": "7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "resolutions": {
-    "conventional-changelog-conventionalcommits": "10.4.1",
     "loglayer": "9.4.0"
   },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "release": {
-    "branches": [
-      "main",
-      {
-        "name": "beta",
-        "prerelease": true
-      }
-    ],
-    "plugins": [
-      [
-        "@semantic-release/commit-analyzer",
-        {
-          "preset": "conventionalcommits"
-        }
-      ],
-      [
-        "@semantic-release/release-notes-generator",
-        {
-          "preset": "conventionalcommits"
-        }
-      ],
-      "@semantic-release/changelog",
-      [
-        "@semantic-release/npm",
-        {
-          "npmPublish": false
-        }
-      ],
-      [
-        "@semantic-release/exec",
-        {
-          "prepareCmd": "node scripts/pack-release-zip.mjs ${nextRelease.version}"
-        }
-      ],
-      [
-        "@semantic-release/github",
-        {
-          "assets": [
-            {
-              "path": "dist-release/radio-module-*.zip",
-              "label": "Radio module JSON package (zip)"
-            }
-          ]
-        }
-      ],
-      [
-        "@semantic-release/git",
-        {
-          "assets": [
-            "CHANGELOG.md",
-            "package.json"
-          ]
-        }
-      ]
-    ]
   },
   "packageManager": "yarn@4.18.0"
 }
