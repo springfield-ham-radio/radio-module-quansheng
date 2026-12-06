@@ -1845,16 +1845,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@springfield/ham-radio-driver@github:springfield-ham-radio/ham-radio-driver#v3.10.0":
+"@springfield/ham-radio-driver@npm:^3.10.0":
   version: 3.10.0
-  resolution: "@springfield/ham-radio-driver@https://github.com/springfield-ham-radio/ham-radio-driver.git#commit=ba7b96e228eec8d1d613e4c884684d487d5d169c"
+  resolution: "@springfield/ham-radio-driver@npm:3.10.0"
   dependencies:
     "@springfield/ham-radio-api": "npm:^18.8.0"
     "@springfield/ham-radio-utils": "npm:^4.24.0"
     loglayer: "npm:^9.4.0"
     semver: "npm:^7.8.6"
     serialport: "npm:^13.0.0"
-  checksum: 10c0/1bef81f2dc93daee91379053a3798bf955904c5c91d896a2b86fca8d00f61c65fc0271a728f751a1ddc7aefe5e8d1ebeddd5a1663f3bc7bd062a3a451b89961b
+  checksum: 10c0/1e8097a3c4f59e017aeaa0b3cfea6d2692f374d6bc77a85ed160777c260ad9b50830f51e4a729cef432438445889465122178506d94e749dd98a9ffe3acccf4e
   languageName: node
   linkType: hard
 

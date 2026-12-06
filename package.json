@@ -80,7 +80,6 @@
     "vitest": "^5.1.2"
   },
   "resolutions": {
-    "@springfield/ham-radio-driver": "github:springfield-ham-radio/ham-radio-driver#v3.10.0",
     "conventional-changelog-conventionalcommits": "10.4.1",
     "loglayer": "9.4.0"
   },
