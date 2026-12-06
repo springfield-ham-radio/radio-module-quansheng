@@ -39,6 +39,14 @@ describe('quansheng-uvk5 integration', () => {
     expect(config.writeMemory).toEqual([]);
   });
 
+  it('configures hello and read retries as total attempt counts', () => {
+    const helloStep = config.readMemory[0] as { retry?: { attempts?: number } };
+    const readStep = config.readMemory[1] as { read: { retry?: { attempts?: number } } };
+
+    expect(helloStep.retry?.attempts).toBe(5);
+    expect(readStep.read.retry?.attempts).toBe(3);
+  });
+
   it('reads stock firmware with pass gate and returns the EEPROM byte for byte', async () => {
     const fake = new FakeUvk5Radio(config.framing!, eeprom, 'k5_2.01.23');
     const driver = createDriver(fake, logger);

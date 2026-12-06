@@ -9,7 +9,7 @@ HamBench **18.9.x** or newer is required (`minApiVersion` **18.9.0**).
 1. Build the zip in this repo: `yarn pack:beta quansheng-uvk5 1` → `dist-release/radio-module-quansheng-uvk5-1.0.0-beta.1.zip`
 2. In HamBench: **Preferences → Drivers → Install from file…** and select that zip.
 3. Add a radio (Quansheng UV-K5) on the K-plug serial port. Turn the radio **on before** plugging in the programming cable.
-4. **Read** once. Stock firmware should show no firmware warning; other firmware shows a warning but still reads.
+4. **Read** once. Stock `k5_2.01.*` should show no firmware warning. Other firmware (including egzumer or F4HWN on a V1 board) shows a warning but still reads. Treat channels as untested until you verify them. **UV-K5 V3** or a **UV-K1** on **F4HWN v7** can decode wrongly even when the read finishes—use CHIRP to verify if you are on those combinations.
 
 Catalog listing (beta channel) is a separate step after hardware verification.
 

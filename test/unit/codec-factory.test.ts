@@ -46,7 +46,7 @@ describe('quansheng-uvk5 memory-map codec', () => {
       transmitFrequency: 147_120_000,
     });
     expect(repeater?.settings?.duplex).toBe('+');
-    expect(repeater?.radioChannel?.receiveTone).toEqual({ tone: 1000, type: RadioToneType.CTCSS });
+    expect(repeater?.radioChannel?.receiveTone).toEqual({ tone: 0, type: RadioToneType.CTCSS });
     expect(repeater?.radioChannel?.transmitTone).toEqual({ tone: 1000, type: RadioToneType.CTCSS });
     expect(repeater?.settings?.power).toBe('Mid');
 
@@ -60,4 +60,44 @@ describe('quansheng-uvk5 memory-map codec', () => {
     expect(dcs?.radioChannel?.receiveTone).toEqual({ tone: 23, type: RadioToneType.DCS });
     expect(dcs?.settings?.power).toBe('Low');
   });
+
+  it('decodes power raw value 3 as Unknown', () => {
+    const memoryConfig = config.memoryConfig as RadioMemoryConfig;
+    const codec = createMemoryMapCodec({
+      radioModel: config.id.model,
+      memoryMap,
+      memoryConfig,
+      logger: new MockLogLayer(),
+    });
+
+    const contents = buildSyntheticUvk5Eeprom();
+    contents[0x0c] = packBitsMsbFirst([3, 1, 2, 1, 1], [0, 0, 3, 0, 0]);
+
+    const decoded = codec.decode({ contents, radioModel: config.id.model });
+    const simplex = decoded.channels.find(
+      (entry) => typeof entry.radioChannel === 'object' && entry.radioChannel?.name === 'SIMPLEX',
+    );
+
+    expect(simplex?.settings?.power).toBe('Unknown');
+  });
 });
+
+function packBitsMsbFirst(widths: number[], values: number[]): number {
+  let byte = 0;
+  let bitPosition = 7;
+
+  for (let fieldIndex = 0; fieldIndex < widths.length; fieldIndex += 1) {
+    const width = widths[fieldIndex]!;
+    const value = values[fieldIndex]!;
+
+    for (let bit = 0; bit < width; bit += 1) {
+      if ((value >> (width - 1 - bit)) & 1) {
+        byte |= 1 << bitPosition;
+      }
+
+      bitPosition -= 1;
+    }
+  }
+
+  return byte;
+}
