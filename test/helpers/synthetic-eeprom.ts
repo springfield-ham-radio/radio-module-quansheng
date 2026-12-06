@@ -1,92 +1,151 @@
-import { Frequency, type RadioModelId, RadioToneType, type RadioMemoryConfig } from '@springfield/ham-radio-api';
-import { createMemoryMapCodec } from '@springfield/ham-radio-utils';
-import type { ILogLayer } from 'loglayer';
 import { loadQuanshengMemoryMap } from './load-quansheng-config.js';
 
-const modelId = 'quansheng-uvk5' as RadioModelId;
+const CHANNELS_BASE = 0x0000;
+const CHANNEL_STRIDE = 16;
+const ATTRIBUTES_BASE = 0x0d60;
+const NAMES_BASE = 0x0f50;
+const NAME_STRIDE = 16;
 
-export function buildSyntheticUvk5Eeprom(memoryConfig: RadioMemoryConfig, logger: ILogLayer): Uint8Array {
+const CTCSS_1000_INDEX = 12;
+const DCS_23_INDEX = 0;
+
+function packBitsMsbFirst(widths: number[], values: number[]): number {
+  let byte = 0;
+  let bitPosition = 7;
+
+  for (let fieldIndex = 0; fieldIndex < widths.length; fieldIndex += 1) {
+    const width = widths[fieldIndex]!;
+    const value = values[fieldIndex]!;
+
+    for (let bit = 0; bit < width; bit += 1) {
+      if ((value >> (width - 1 - bit)) & 1) {
+        byte |= 1 << bitPosition;
+      }
+
+      bitPosition -= 1;
+    }
+  }
+
+  return byte;
+}
+
+function writeU32Le(image: Uint8Array, offset: number, frequencyHz: number): void {
+  const scaled = Math.round(frequencyHz / 10);
+  image[offset] = scaled & 0xff;
+  image[offset + 1] = (scaled >> 8) & 0xff;
+  image[offset + 2] = (scaled >> 16) & 0xff;
+  image[offset + 3] = (scaled >> 24) & 0xff;
+}
+
+function writeAsciiName(image: Uint8Array, channelIndex: number, name: string): void {
+  const base = NAMES_BASE + channelIndex * NAME_STRIDE;
+  const bytes = new TextEncoder().encode(name);
+
+  for (let index = 0; index < NAME_STRIDE; index += 1) {
+    image[base + index] = index < bytes.length ? bytes[index]! : 0x00;
+  }
+}
+
+function writeAttribute(image: Uint8Array, channelIndex: number, band: number): void {
+  const byte = packBitsMsbFirst([1, 1, 2, 1, 3], [0, 0, 0, 0, band]);
+  image[ATTRIBUTES_BASE + channelIndex] = byte;
+}
+
+function writeChannel(
+  image: Uint8Array,
+  channelIndex: number,
+  options: {
+    rxHz: number;
+    offsetHz: number;
+    duplex: number;
+    rxToneCode: number;
+    txToneCode: number;
+    toneModes: number;
+    power: number;
+    name: string;
+    band: number;
+  },
+): void {
+  const base = CHANNELS_BASE + channelIndex * CHANNEL_STRIDE;
+
+  writeU32Le(image, base + 0x00, options.rxHz);
+  writeU32Le(image, base + 0x04, options.offsetHz);
+  image[base + 0x08] = options.rxToneCode;
+  image[base + 0x09] = options.txToneCode;
+  image[base + 0x0a] = options.toneModes;
+  image[base + 0x0b] = packBitsMsbFirst([3, 1, 1, 1, 2], [0, 0, 0, 1, options.duplex]);
+  image[base + 0x0c] = packBitsMsbFirst([3, 1, 2, 1, 1], [0, 0, options.power, 0, 0]);
+  image[base + 0x0d] = packBitsMsbFirst([5, 2, 1], [0, 0, 0]);
+  image[base + 0x0e] = 0x00;
+  image[base + 0x0f] = 0x00;
+
+  writeAsciiName(image, channelIndex, options.name);
+  writeAttribute(image, channelIndex, options.band);
+}
+
+export function buildSyntheticUvk5Eeprom(): Uint8Array {
   const memoryMap = loadQuanshengMemoryMap();
-  const codec = createMemoryMapCodec({
-    radioModel: modelId,
-    memoryMap,
-    memoryConfig,
-    logger,
+  const ctcssIndex = memoryMap.channelBindings!.splitTones!.ctcss.indexOf(1000);
+  const dcsIndex = memoryMap.channelBindings!.splitTones!.dcs.indexOf(23);
+
+  if (ctcssIndex !== CTCSS_1000_INDEX) {
+    throw new Error(`expected CTCSS 100.0 Hz at index ${CTCSS_1000_INDEX}, map has ${ctcssIndex}`);
+  }
+
+  if (dcsIndex !== DCS_23_INDEX) {
+    throw new Error(`expected DCS 023 at index ${DCS_23_INDEX}, map has ${dcsIndex}`);
+  }
+
+  const image = new Uint8Array(8192).fill(0xff);
+
+  writeChannel(image, 0, {
+    rxHz: 146_520_000,
+    offsetHz: 0,
+    duplex: 0,
+    rxToneCode: 0,
+    txToneCode: 0,
+    toneModes: 0x00,
+    power: 2,
+    name: 'SIMPLEX',
+    band: 1,
   });
 
-  const ctcss100Index = memoryMap.channelBindings!.splitTones!.ctcss.indexOf(1000);
-  const dcs23Index = memoryMap.channelBindings!.splitTones!.dcs.indexOf(23);
+  writeChannel(image, 1, {
+    rxHz: 146_520_000,
+    offsetHz: 600_000,
+    duplex: 1,
+    rxToneCode: CTCSS_1000_INDEX,
+    txToneCode: CTCSS_1000_INDEX,
+    toneModes: 0x11,
+    power: 1,
+    name: 'REPEATER',
+    band: 1,
+  });
 
-  const encoded = codec.encode(
-    {
-      channels: [
-        {
-          channelNumber: 0,
-          radioChannel: {
-            name: 'SIMPLEX',
-            receiveFrequency: Frequency(146_520_000),
-            receiveTone: { tone: 0, type: RadioToneType.CTCSS },
-            transmitFrequency: Frequency(146_520_000),
-            transmitTone: { tone: 0, type: RadioToneType.CTCSS },
-          },
-          settings: { power: 'High' },
-        },
-        {
-          channelNumber: 1,
-          radioChannel: {
-            name: 'REPEATER',
-            receiveFrequency: Frequency(146_520_000),
-            receiveTone: { tone: 0, type: RadioToneType.CTCSS },
-            transmitFrequency: Frequency(147_120_000),
-            transmitTone: { tone: ctcss100Index >= 0 ? 1000 : 1000, type: RadioToneType.CTCSS },
-          },
-          settings: { power: 'Mid' },
-        },
-        {
-          channelNumber: 2,
-          radioChannel: {
-            name: 'DCS SPLIT',
-            receiveFrequency: Frequency(440_000_000),
-            receiveTone: { tone: 23, type: RadioToneType.DCS },
-            transmitFrequency: Frequency(435_000_000),
-            transmitTone: { tone: 23, type: RadioToneType.DCS },
-          },
-          settings: { power: 'Low' },
-        },
-        {
-          channelNumber: 4,
-          radioChannel: {
-            name: 'NO ATTR',
-            receiveFrequency: Frequency(145_000_000),
-            receiveTone: { tone: 0, type: RadioToneType.CTCSS },
-            transmitFrequency: Frequency(145_000_000),
-            transmitTone: { tone: 0, type: RadioToneType.CTCSS },
-          },
-          settings: { power: 'Low' },
-        },
-      ],
-      settings: {},
-    },
-    { contents: new Uint8Array(8192).fill(0xff), radioModel: modelId },
-  );
+  writeChannel(image, 2, {
+    rxHz: 440_000_000,
+    offsetHz: 5_000_000,
+    duplex: 2,
+    rxToneCode: DCS_23_INDEX,
+    txToneCode: DCS_23_INDEX,
+    toneModes: 0x23,
+    power: 0,
+    name: 'DCS SPLIT',
+    band: 2,
+  });
 
-  const image = new Uint8Array(encoded.contents);
-
-  if (ctcss100Index >= 0) {
-    const offset = 1 * 16;
-    image[offset + 8] = ctcss100Index;
-    image[offset + 9] = ctcss100Index;
-    image[offset + 10] = 0x11;
-  }
-
-  if (dcs23Index >= 0) {
-    const offset = 2 * 16;
-    image[offset + 8] = dcs23Index;
-    image[offset + 9] = dcs23Index;
-    image[offset + 10] = 0x32;
-  }
-
-  image[0x0d60 + 4] = 0xff;
+  writeChannel(image, 4, {
+    rxHz: 145_000_000,
+    offsetHz: 0,
+    duplex: 0,
+    rxToneCode: 0,
+    txToneCode: 0,
+    toneModes: 0x00,
+    power: 0,
+    name: 'NO ATTR',
+    band: 1,
+  });
+  image[ATTRIBUTES_BASE + 4] = 0xff;
 
   return image;
 }

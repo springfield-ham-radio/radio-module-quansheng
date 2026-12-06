@@ -42,6 +42,13 @@ describe('pack:beta quansheng-uvk5', () => {
 
     zipHasOnlyPaths(result.zipPath, releasePaths);
 
+    const extracted = spawnSync('unzip', ['-p', result.zipPath, 'configs/quansheng-uvk5.json'], {
+      encoding: 'utf8',
+    });
+    expect(extracted.status).toBe(0);
+    const packedConfig = JSON.parse(extracted.stdout) as { version: string };
+    expect(packedConfig.version).toBe('1.0.0-beta.1');
+
     const hash = createHash('sha256').update(readFileSync(result.zipPath)).digest('hex');
     expect(result.sha256).toBe(`sha256:${hash}`);
 

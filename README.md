@@ -1,6 +1,6 @@
 # Quansheng UV-K5 radio module (read-only beta)
 
-HamBench driver package for the **Quansheng UV-K5** on **stock firmware 2.01.x** (`k5_2.01.*`). This beta is **read-only**: it downloads the full 8 KB EEPROM and decodes up to 200 memory channels (frequency, offset/duplex, name, CTCSS/DCS, power). It was developed against a **V1** board; UV-K5 V2/V3 and other firmware families may warn and decode incorrectly—back up with [CHIRP](https://chirp.danplanet.com/) before you rely on HamBench.
+HamBench driver package for the **Quansheng UV-K5** on **stock firmware 2.01.x** (`k5_2.01.*`). This beta is **read-only**: it downloads the full 8 KB EEPROM and decodes up to 200 memory channels (frequency, offset/duplex, name, and CTCSS/DCS). Before HamBench reads your radio, back up with [CHIRP](https://chirp.danplanet.com/) and keep that image as your restore copy. Development and protocol checks used a **V1** board. Other stock strings and custom firmware such as egzumer or F4HWN on V1 still warn but generally decode with the same layout; **UV-K5 V3** or a **UV-K1** on **F4HWN v7** use a different EEPROM map and can decode wrongly even when the read succeeds.
 
 ## Install the beta zip locally
 

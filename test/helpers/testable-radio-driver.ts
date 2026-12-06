@@ -6,6 +6,8 @@ import type { FakeUvk5Radio } from './fake-uvk5-radio.js';
 import { createMockSerialPort } from './mock-serial-port.js';
 
 export class TestableRadioDriver extends RadioDriver {
+  readonly serialWrites: Uint8Array[] = [];
+
   constructor(
     radio: Radio,
     logger: ILogLayer,
@@ -24,6 +26,6 @@ export class TestableRadioDriver extends RadioDriver {
   }
 
   protected createSerialPort(): SerialPort {
-    return createMockSerialPort(this.fake) as unknown as SerialPort;
+    return createMockSerialPort(this.fake, this.serialWrites) as unknown as SerialPort;
   }
 }

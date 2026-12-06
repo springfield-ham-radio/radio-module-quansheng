@@ -1,8 +1,6 @@
+import { createFrameCodec } from '@springfield/ham-radio-utils';
 import { describe, expect, it } from 'vitest';
-import {
-  KnownFailureReplyError,
-  ReadOnlyDriverError,
-} from '@springfield/ham-radio-driver';
+import { KnownFailureReplyError, ReadOnlyDriverError } from '@springfield/ham-radio-driver';
 import { MockLogLayer } from 'loglayer';
 import { FakeUvk5Radio } from '../helpers/fake-uvk5-radio.js';
 import { loadQuanshengRadioConfig } from '../helpers/load-quansheng-config.js';
@@ -11,6 +9,23 @@ import { TestableRadioDriver } from '../helpers/testable-radio-driver.js';
 
 const progress = { isCanceled: false, setValue: () => undefined };
 
+const BOOTLOADER_MESSAGE =
+  'The radio is in firmware update mode. Turn it off, then on normally, and try again.';
+
+function requestOpcodes(writes: Uint8Array[], config = loadQuanshengRadioConfig()): number[] {
+  const codec = createFrameCodec(config.framing!);
+  const opcodes: number[] = [];
+
+  for (const wire of writes) {
+    const { frames } = codec.createDecoder().push(wire);
+    for (const frame of frames) {
+      opcodes.push(frame.payload[0]!);
+    }
+  }
+
+  return opcodes;
+}
+
 function createDriver(fake: FakeUvk5Radio, logger = new MockLogLayer()): TestableRadioDriver {
   return new TestableRadioDriver(loadQuanshengRadioConfig(), logger, fake);
 }
@@ -18,7 +33,11 @@ function createDriver(fake: FakeUvk5Radio, logger = new MockLogLayer()): Testabl
 describe('quansheng-uvk5 integration', () => {
   const config = loadQuanshengRadioConfig();
   const logger = new MockLogLayer();
-  const eeprom = buildSyntheticUvk5Eeprom(config.memoryConfig, logger);
+  const eeprom = buildSyntheticUvk5Eeprom();
+
+  it('uses an empty writeMemory list on the read-only config', () => {
+    expect(config.writeMemory).toEqual([]);
+  });
 
   it('reads stock firmware with pass gate and returns the EEPROM byte for byte', async () => {
     const fake = new FakeUvk5Radio(config.framing!, eeprom, 'k5_2.01.23');
@@ -46,7 +65,11 @@ describe('quansheng-uvk5 integration', () => {
     fake.bootloaderReply = true;
     const driver = createDriver(fake, logger);
 
-    await expect(driver.readRadio('/dev/ttyTEST', progress)).rejects.toThrow(KnownFailureReplyError);
+    await expect(driver.readRadio('/dev/ttyTEST', progress)).rejects.toMatchObject({
+      message: BOOTLOADER_MESSAGE,
+    });
+    expect(requestOpcodes(driver.serialWrites).filter((opcode) => opcode === 0x1b)).toHaveLength(0);
+    expect(requestOpcodes(driver.serialWrites).filter((opcode) => opcode === 0x14)).toHaveLength(1);
   });
 
   it('retries when the first hello is dropped', async () => {
@@ -64,7 +87,9 @@ describe('quansheng-uvk5 integration', () => {
     fake.desyncTokenAfterHello = true;
     const driver = createDriver(fake, logger);
 
-    await expect(driver.readRadio('/dev/ttyTEST', progress)).rejects.toThrow();
+    await expect(driver.readRadio('/dev/ttyTEST', progress)).rejects.toThrow(
+      expect.objectContaining({ message: expect.stringMatching(/^Timeout waiting for response:/) }),
+    );
   });
 
   it('refuses writeMemory on the read-only config', async () => {

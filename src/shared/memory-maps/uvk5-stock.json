@@ -438,7 +438,7 @@
       "fields": [
         {
           "id": "name",
-          "type": "u8",
+          "type": "char",
           "value": {
             "kind": "ascii",
             "length": 16

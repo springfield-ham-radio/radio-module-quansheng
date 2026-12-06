@@ -61,10 +61,10 @@ export class FakeUvk5Radio {
           this.sessionToken = Uint8Array.from([0x00, 0x00, 0x00, 0x00]);
         }
 
-        const version = new TextEncoder().encode(`${this.firmwareVersion}\0`);
-        const reply = new Uint8Array(4 + version.length);
+        const version = new TextEncoder().encode(this.firmwareVersion);
+        const reply = new Uint8Array(4 + 16);
         reply.set([0x15, 0x05, 0x00, 0x00]);
-        reply.set(version, 4);
+        reply.set(version.subarray(0, Math.min(version.length, 15)), 4);
         respond(this.replyCodec.encode(reply));
         continue;
       }

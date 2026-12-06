@@ -12,7 +12,7 @@ That line certifies the DCO below. The DCO check on pull requests rejects a comm
 
 ## License of the driver
 
-A radio module may be **MIT** or **Apache-2.0**. This template starts as MIT (`LICENSE`). To switch, follow [AFTER_USING_THIS_TEMPLATE.md](AFTER_USING_THIS_TEMPLATE.md).
+A radio module may be **MIT** or **Apache-2.0**. This repository is MIT (`LICENSE`). To ship an Apache-2.0 driver instead, replace `LICENSE` with `LICENSE.Apache-2.0` and set `"license": "Apache-2.0"` in `package.json` and `metadata.license` in the config.
 
 Do not contribute GPL code. Do not paste or adapt CHIRP source. You may read CHIRP, or a vendor manual, to learn a protocol, then re-express the layout as JSON. Fixtures must come from your own radio dumps. See [test/fixtures/README.md](test/fixtures/README.md) and [ADR 0007](https://github.com/springfield-ham-radio/ham-radio-docs/blob/main/docs/developer/adr/0007-mit-license-no-chirp-code.md).
 

@@ -9,39 +9,35 @@ describe('quansheng-uvk5 memory-map codec', () => {
   const config = loadQuanshengRadioConfig();
   const memoryMap = loadQuanshengMemoryMap();
 
-  it('builds a codec from the real config and map', () => {
-    const codec = createMemoryMapCodec({
-      radioModel: config.id.model,
-      memoryMap,
-      memoryConfig: config.memoryConfig as RadioMemoryConfig,
-      logger: new MockLogLayer(),
-    });
-
-    expect(codec.decode).toBeTypeOf('function');
-    expect(codec.encode).toBeTypeOf('function');
-  });
-
   it('decodes three programmed channels from the synthetic EEPROM image', () => {
-    const logger = new MockLogLayer();
     const memoryConfig = config.memoryConfig as RadioMemoryConfig;
     const codec = createMemoryMapCodec({
       radioModel: config.id.model,
       memoryMap,
       memoryConfig,
-      logger,
+      logger: new MockLogLayer(),
     });
 
-    const contents = buildSyntheticUvk5Eeprom(memoryConfig, logger);
+    const contents = buildSyntheticUvk5Eeprom();
     const decoded = codec.decode({ contents, radioModel: config.id.model });
 
     expect(decoded.channels).toHaveLength(3);
+    expect(decoded.channels.some((entry) => entry.channelNumber === 4)).toBe(false);
+    expect(decoded.channels.some((entry) => typeof entry.radioChannel === 'object' && entry.radioChannel?.name === 'NO ATTR')).toBe(
+      false,
+    );
 
-    const simplex = decoded.channels.find((entry) => entry.radioChannel && typeof entry.radioChannel === 'object' && entry.radioChannel.name === 'SIMPLEX');
+    const simplex = decoded.channels.find(
+      (entry) => entry.radioChannel && typeof entry.radioChannel === 'object' && entry.radioChannel.name === 'SIMPLEX',
+    );
     expect(simplex?.radioChannel).toMatchObject({
       name: 'SIMPLEX',
       receiveFrequency: 146_520_000,
       transmitFrequency: 146_520_000,
     });
+    expect(simplex?.settings?.duplex).toBe('');
+    expect(simplex?.radioChannel?.receiveTone).toEqual({ tone: 0, type: RadioToneType.CTCSS });
+    expect(simplex?.radioChannel?.transmitTone).toEqual({ tone: 0, type: RadioToneType.CTCSS });
     expect(simplex?.settings?.power).toBe('High');
 
     const repeater = decoded.channels.find((entry) => typeof entry.radioChannel === 'object' && entry.radioChannel?.name === 'REPEATER');
@@ -49,6 +45,8 @@ describe('quansheng-uvk5 memory-map codec', () => {
       receiveFrequency: 146_520_000,
       transmitFrequency: 147_120_000,
     });
+    expect(repeater?.settings?.duplex).toBe('+');
+    expect(repeater?.radioChannel?.receiveTone).toEqual({ tone: 1000, type: RadioToneType.CTCSS });
     expect(repeater?.radioChannel?.transmitTone).toEqual({ tone: 1000, type: RadioToneType.CTCSS });
     expect(repeater?.settings?.power).toBe('Mid');
 
@@ -57,6 +55,7 @@ describe('quansheng-uvk5 memory-map codec', () => {
       receiveFrequency: 440_000_000,
       transmitFrequency: 435_000_000,
     });
+    expect(dcs?.settings?.duplex).toBe('-');
     expect(dcs?.radioChannel?.transmitTone).toEqual({ tone: 23, type: RadioToneType.DCS });
     expect(dcs?.radioChannel?.receiveTone).toEqual({ tone: 23, type: RadioToneType.DCS });
     expect(dcs?.settings?.power).toBe('Low');
