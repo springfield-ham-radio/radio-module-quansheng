@@ -1,0 +1,140 @@
+{
+  "$schema": "https://springfield-ham-radio.com/schemas/radio-config-v1.json",
+  "id": {
+    "model": "quansheng-uvk5",
+    "name": "Quansheng UV-K5",
+    "manufacturer": "Quansheng",
+    "family": "quansheng-uvk5"
+  },
+  "version": "1.0.0",
+  "minApiVersion": "18.9.0",
+  "description": "UV-K5 (V1 board), stock firmware 2.01.x. Read-only beta.",
+  "capabilities": {
+    "memoryRead": true,
+    "memoryWrite": false,
+    "channelProgramming": true,
+    "settingsProgramming": false
+  },
+  "bands": ["2m", "70cm"],
+  "metadata": {
+    "author": "Springfield Ham Radio",
+    "license": "MIT",
+    "homepage": "https://github.com/springfield-ham-radio/radio-module-quansheng",
+    "repository": "https://github.com/springfield-ham-radio/radio-module-quansheng"
+  },
+  "settingsSchema": {
+    "model": "quansheng-uvk5",
+    "settingsSchema": {
+      "$ref": "../src/shared/schemas/settings-schema.json"
+    },
+    "channelSchema": {
+      "$ref": "../src/shared/schemas/channel-schema.json"
+    }
+  },
+  "memoryMap": {
+    "$ref": "../src/shared/memory-maps/uvk5-stock.json"
+  },
+  "codec": {
+    "type": "memoryMap"
+  },
+  "serialConfig": {
+    "baudRate": 38400,
+    "dataBits": 8,
+    "stopBits": 1,
+    "parity": "none"
+  },
+  "framing": {
+    "layout": [
+      { "id": "header", "type": "const", "bytes": ["0xAB", "0xCD"] },
+      { "id": "len", "type": "length", "size": 2, "endianness": "little", "counts": ["payload"] },
+      { "id": "payload", "type": "payload" },
+      {
+        "id": "crc",
+        "type": "checksum",
+        "algorithm": "crc16-xmodem",
+        "endianness": "little",
+        "covers": ["payload"]
+      },
+      { "id": "footer", "type": "const", "bytes": ["0xDC", "0xBA"] }
+    ],
+    "transforms": [
+      {
+        "type": "xor",
+        "covers": ["payload", "crc"],
+        "key": [
+          "0x16",
+          "0x6C",
+          "0x14",
+          "0xE6",
+          "0x2E",
+          "0x91",
+          "0x0D",
+          "0x40",
+          "0x21",
+          "0x35",
+          "0xD5",
+          "0x40",
+          "0x13",
+          "0x03",
+          "0xE9",
+          "0x80"
+        ]
+      }
+    ],
+    "decode": { "verifyChecksum": false, "resync": "header", "maxFrameBytes": 256 }
+  },
+  "session": { "token": { "length": 4, "value": "random" }, "idleTimeoutMs": 6000 },
+  "firmware": {
+    "variable": "firmwareVersion",
+    "label": "stock firmware 2.01.x",
+    "match": { "prefix": "k5_2.01." },
+    "onMismatch": { "read": "warn", "write": "refuse" }
+  },
+  "memoryConfig": {
+    "chunkSize": 128,
+    "addressSize": 2,
+    "addressEndianness": "little",
+    "segments": {
+      "eeprom": { "startAddress": 0, "endAddress": 8191 }
+    },
+    "protect": [
+      {
+        "startAddress": 3872,
+        "endAddress": 3919,
+        "reason": "AES key and TX-lock area (0x0F20-0x0F4F), never written by the CPS"
+      },
+      {
+        "startAddress": 7424,
+        "endAddress": 8191,
+        "reason": "unmapped area and calibration (0x1D00-0x1FFF)"
+      }
+    ]
+  },
+  "readMemory": [
+    {
+      "description": "Hello and firmware version",
+      "send": ["0x14", "0x05", "0x04", "0x00", "$session"],
+      "expect": { "prefix": ["0x15", "0x05"] },
+      "extract": { "firmwareVersion": { "offset": 4, "length": 16, "type": "ascii", "trim": "nul" } },
+      "failWhen": [
+        {
+          "prefix": ["0x18", "0x05"],
+          "message": "The radio is in firmware update mode. Turn it off, then on normally, and try again."
+        }
+      ],
+      "retry": { "attempts": 5, "delayMs": 200, "on": ["timeout"] },
+      "timeout": 1000
+    },
+    {
+      "description": "Read EEPROM",
+      "read": {
+        "segments": ["eeprom"],
+        "send": ["0x1B", "0x05", "0x08", "0x00", "$address", "$length", "0x00", "$session"],
+        "expect": ["0x1C", "0x05", "$length:u16le+4", "$address", "$length", "0x00", "$data"],
+        "retry": { "attempts": 3, "on": ["mismatch", "timeout"] },
+        "timeout": 1000
+      }
+    }
+  ],
+  "writeMemory": []
+}
