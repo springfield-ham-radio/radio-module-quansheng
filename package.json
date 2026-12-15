@@ -63,13 +63,13 @@
     "@springfield/ham-radio-driver": "^3.10.0",
     "@springfield/ham-radio-registry": "^2.3.0",
     "@springfield/ham-radio-utils": "^4.25.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "husky": "9.1.7",
     "loglayer": "^9.4.0",
-    "oxfmt": "^0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "1.97.0",
     "typescript": "7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "resolutions": {
